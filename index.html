@@ -126,6 +126,33 @@
             cursor: pointer;
         }
 
+        #musicSelector {
+            box-sizing: border-box;
+            width: 100%;
+            padding: 10px;
+            background: #333;
+            color: white;
+            border: 1px solid #555;
+            border-radius: 6px;
+            cursor: pointer;
+        }
+
+        #currentTrack {
+            color: #aaa;
+            font-size: 12px;
+            overflow-wrap: anywhere;
+        }
+
+        #settingsPanel .trackButtons {
+            display: flex;
+            gap: 8px;
+        }
+
+        #settingsPanel .trackButtons button {
+            flex: 1;
+            width: auto;
+        }
+
         #volumeValue {
             float: right;
             color: #aaa;
@@ -159,10 +186,7 @@
 
     <!-- AUDIO -->
 
-    <audio id="backgroundMusic" loop preload="none">
-        <source src="/audio/motivational-background.mp3"
-        type="audio/mpeg">
-    </audio>
+    <audio id="backgroundMusic" preload="metadata"></audio>
 
     <!-- SETTINGS BUTTON -->
 
@@ -198,6 +222,16 @@
             max="100"
             value="100"
         >
+
+        <label for="musicSelector">Playlist</label>
+        <select id="musicSelector"></select>
+
+        <p id="currentTrack">Track: Motivational Background</p>
+
+        <div class="trackButtons">
+            <button id="previousTrack" type="button">⏮ Previous</button>
+            <button id="nextTrack" type="button">Next ⏭</button>
+        </div>
 
         <p id="audioStatus">Sound disabled</p>
 
@@ -273,6 +307,78 @@
         // =====================================
 
         const music = document.getElementById("backgroundMusic");
+
+        // Add every audio file here. Browsers cannot automatically list
+        // the contents of a static hosting folder.
+        const playlist = [
+            {
+                name: "Motivational Background",
+                src: "/audio/motivational-background.mp3"
+            },
+            {
+                name: "Close Your Eyes - TurquoiseDeath",
+                src: "/audio/Close_Your_Eyes_TurquoiseDeath.mp3"
+            },
+            {
+                name: "High Tide - Creo",
+                src: "/audio/High_Tide_Creo.mp3"
+            },
+            {
+                name: "Dimension - Creo",
+                src: "/audio/Dimension_creo.mp3"
+            },
+            {
+                name: "Sphere - Creo",
+                src: "/audio/Sphere_Creo.mp3"
+            },
+            {
+                name: "Restless - Creo",
+                src: "/audio/Restless_Creo.mp3"
+            },
+            {
+                name: "Stratosphere - Creo",
+                src: "/audio/Stratosphere_Creo.wav"
+            }
+        ];
+
+        const musicSelector = document.getElementById("musicSelector");
+        const currentTrackLabel = document.getElementById("currentTrack");
+        const previousTrackButton = document.getElementById("previousTrack");
+        const nextTrackButton = document.getElementById("nextTrack");
+
+        let currentTrackIndex = 0;
+
+        // Build the dropdown from the playlist.
+        playlist.forEach((track, index) => {
+            const option = document.createElement("option");
+            option.value = index;
+            option.textContent = track.name;
+            musicSelector.appendChild(option);
+        });
+
+        function loadTrack(index, autoplay = soundEnabled) {
+            currentTrackIndex = (index + playlist.length) % playlist.length;
+            const track = playlist[currentTrackIndex];
+
+            music.pause();
+            music.src = track.src;
+            music.load();
+
+            musicSelector.value = String(currentTrackIndex);
+            currentTrackLabel.textContent =
+                `Track ${currentTrackIndex + 1} of ${playlist.length}: ${track.name}`;
+
+            if (autoplay) {
+                music.play().then(() => {
+                    audioStatus.textContent = music.muted
+                        ? "Music muted"
+                        : "Music playing";
+                }).catch(() => {
+                    audioStatus.textContent =
+                        "Unable to play this track. Check that the file exists in audio/.";
+                });
+            }
+        }
 
         const settingsButton = document.getElementById("settingsButton");
         const settingsPanel = document.getElementById("settingsPanel");
@@ -382,6 +488,27 @@
                 audioStatus.textContent = "Music playing";
             }
         });
+
+        // Playlist controls
+        musicSelector.addEventListener("change", () => {
+            loadTrack(Number(musicSelector.value));
+        });
+
+        previousTrackButton.addEventListener("click", () => {
+            loadTrack(currentTrackIndex - 1);
+        });
+
+        nextTrackButton.addEventListener("click", () => {
+            loadTrack(currentTrackIndex + 1);
+        });
+
+        // Automatically continue to the next track.
+        music.addEventListener("ended", () => {
+            loadTrack(currentTrackIndex + 1, true);
+        });
+
+        // Select the first track without starting audio automatically.
+        loadTrack(0, false);
 
 
         // =====================================
